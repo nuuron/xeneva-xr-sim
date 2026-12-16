@@ -44,6 +44,12 @@ export class Display {
     u.k.value.set(kx, ky); u.px.value.set(2 / (this.W * kx), 2 / (this.H * ky)); u.T.value = T; u.gain.value = gain; u.exp.value = exposure; u.clip.value = outside ? 0 : 1; u.edge.value = edge ? 1 : 0; u.only.value = uiOnly ? 1 : 0;
     r.setRenderTarget(null); r.render(this.scene, this.cam);
   }
+  // The camera on the glasses: keeps the real scene inside the frame, without any UI on it.
+  capture(exposure) {
+    const rt = new THREE.WebGLRenderTarget(640, 360, { type: THREE.HalfFloatType });
+    this.cap ||= new THREE.Mesh(this.quad.geometry, new THREE.ShaderMaterial({ depthTest: false, uniforms: { w: this.u.w, k: this.u.k, e: { value: 1 } }, vertexShader: VS, fragmentShader: 'varying vec2 vUv; uniform sampler2D w; uniform vec2 k; uniform float e; void main(){ vec3 x=texture2D(w,(vUv-.5)*min(k,vec2(1.))+.5).rgb*e; gl_FragColor=vec4(clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.),1.); }' }));
+    this.cap.material.uniforms.e.value = exposure; const s = new THREE.Scene(); s.add(this.cap); this.r.setRenderTarget(rt); this.r.render(s, this.cam); this.r.setRenderTarget(null); return rt;
+  }
   // Reads back a small copy of the UI image: how much of the view is lit, and how much of the middle.
   async measure(lens) {
     if (this.busy) return; this.busy = true;

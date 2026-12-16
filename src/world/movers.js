@@ -44,6 +44,7 @@ export function makeMovers(scene) {
   for (let i = 0; i < 11; i++) { const g = person(i), east = i % 2 === 0; g.userData.lane = (east ? 1 : -1) * (5.75 + r() * .95); g.position.set(g.userData.lane, 0, i === 0 || i === 4 ? 2 - i * 3 : 54 - r() * 74); if (east && g.position.z > 4 && g.position.z < 24) g.position.z += 26; g.userData.dir = east ? (i % 4 ? 1 : -1) : r() > .5 ? 1 : -1; g.userData.v = 1 + r() * .5; g.userData.d = 0; scene.add(g); walkers.push(g); }
   for (let i = 0; i < 6; i++) { const g = car(i), ns = i < 4; g.userData.ns = ns; g.userData.dir = i % 2 ? 1 : -1; g.userData.s = -60 + i * 27; g.userData.v = 8; scene.add(g); cars.push(g); }
   const riya = person(3, true); riya.position.set(7.5, -.4, -8.24); scene.add(riya);
+  const keeper = person(6); keeper.position.set(7.5, 0, 1.9); keeper.rotation.y = -.5; scene.add(keeper);
   const bk = bike(); scene.add(bk); const hazard = { active: false, pos: bk.position, v: 5.2, t: 0 };
   // signals
   const sig = { ns: [], ew: [] };
@@ -53,13 +54,13 @@ export function makeMovers(scene) {
     const L = ['#ff4a30', '#ffc23c', '#3fe08a'].map((c, i) => { const q = new THREE.Mesh(new THREE.SphereGeometry(.085, 14, 10), lens(c)); q.position.set(0, 3.57 - i * .27, .1); g.add(q); return q.material; }); g.position.set(x, 0, z); g.rotation.y = ry; scene.add(g); sig[k].push(L);
   }
   return {
-    riya, hazard, walkers, cars,
+    riya, keeper, hazard, walkers, cars,
     startBike(p) { hazard.active = true; hazard.t = 0; bk.visible = true; hazard.x = p.x > 0 ? Math.max(4.95, p.x - 1.05) : Math.min(-4.95, p.x + 1.05); bk.position.set(hazard.x, 0, p.z + 24); },
     update(dt, t, p) {
       const ph = t % 26, st = { ns: ph < 13 ? 2 : ph < 15 ? 1 : 0, ew: ph >= 16 && ph < 24 ? 2 : ph >= 24 ? 1 : 0 };
       for (const k of ['ns', 'ew']) for (const L of sig[k]) L.forEach((q, i) => { q.emissiveIntensity = i === st[k] ? 2.2 : .04; });
       for (const w of walkers) {
-        const u = w.userData, dz = p.z - w.position.z, near = Math.abs(dz) < 2.6 && Math.abs(p.x - u.lane) < .8, tx = near ? p.x + (u.lane > p.x ? 1 : -1) * .95 : u.lane;
+        const u = w.userData, dz = p.z - w.position.z, near = Math.abs(dz) < 4 && Math.abs(p.x - u.lane) < 1.1, tx = near ? p.x + (u.lane > p.x ? 1 : -1) * 1.2 : u.lane;
         w.position.x += (tx - w.position.x) * Math.min(1, dt * 2.5); w.position.z += u.dir * u.v * dt; u.d += u.v * dt; stride(w, u.d); w.rotation.y = u.dir > 0 ? 0 : Math.PI;
         if (w.position.z > 56) u.dir = -1; if (w.position.z < -20) u.dir = 1;
       }
@@ -73,6 +74,7 @@ export function makeMovers(scene) {
         u.ns ? c.position.set(-u.dir * 2.3, -.14, u.s) : c.position.set(u.s, -.14, -30 + u.dir * 2); c.rotation.y = u.ns ? (u.dir > 0 ? 0 : Math.PI) : (u.dir > 0 ? Math.PI / 2 : -Math.PI / 2);
         for (const w of u.wheels) w.rotation.x += u.v * dt / .33;
       }
+      keeper.userData.A[1].rotation.x = -.5 + Math.sin(t * 2.2) * .12; keeper.userData.A[0].rotation.x = -.1;
       if (hazard.active) { hazard.t += dt; bk.position.z -= hazard.v * dt; bk.rotation.y = Math.PI; for (const w of bk.userData.wheels) w.rotation.x += hazard.v * dt / .33; const a = hazard.t * 5; bk.userData.p.userData.L.forEach((l, i) => { l.rotation.x = -.75 + Math.sin(a + i * 3.14) * .42; }); if (bk.position.z < p.z - 16) { hazard.active = false; bk.visible = false; } }
     },
   };

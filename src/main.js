@@ -6,16 +6,17 @@ import { Display } from './display.js';
 import { Hand, Webcam } from './hand.js';
 import { blip, sound, damp, wrap, clamp, rad, deg, smooth, INK, RULES, text, say, light, mesh, size, alpha, free } from './ui/kit.js';
 import { heading } from './ui/features/heading.js'; import { routeF } from './ui/features/route.js'; import { messages } from './ui/features/messages.js'; import { menu, ITEMS } from './ui/features/menu.js'; import { things } from './ui/features/things.js'; import { see } from './ui/features/see.js'; import { warn } from './ui/features/warn.js';
+import { edge } from './ui/features/edge.js'; import { captions } from './ui/features/captions.js'; import { outlineGeo } from './ui/kit.js'; import { runCompare } from './compare.js';
 import { makeTour } from './tour.js'; import { makePanel } from './panel.js';
 
-export const SLOTS = { heading, route: routeF, messages, menu, things, see, warn };
+export const SLOTS = { heading, route: routeF, messages, menu, things, see, edge, captions, warn };
 export const LOOKS = {
-  xeneva: { label: 'Xeneva', note: 'Empty until you need it. Things live in the world, at the edge of sight, or over your palm.', set: { heading: 'skyline', route: 'guide', messages: 'bead', menu: 'palm', things: 'volumes', see: 'ask', warn: 'arc' } },
-  game: { label: 'Shooter', note: 'What games settled on: compass line, ground markers, subtitles, a pinch wheel.', set: { heading: 'strip', route: 'ground', messages: 'line', menu: 'ring', things: 'volumes', see: 'glance', warn: 'arc' } },
-  phone: { label: 'Phone', note: 'Android panels floating in the air. Here so you can see what we are avoiding.', set: { heading: 'minimap', route: 'card', messages: 'card', menu: 'grid', things: 'flat', see: 'all', warn: 'centre' } },
+  xeneva: { label: 'Xeneva', note: 'Empty until you need it. Things live in the world, at the edge of sight, or over your palm.', set: { heading: 'skyline', route: 'guide', messages: 'bead', menu: 'palm', things: 'volumes', see: 'ask', warn: 'arc', edge: 'fold', captions: 'person' } },
+  game: { label: 'Shooter', note: 'What games settled on: compass line, ground markers, subtitles, a pinch wheel.', set: { heading: 'strip', route: 'ground', messages: 'line', menu: 'ring', things: 'volumes', see: 'glance', warn: 'arc', edge: 'arrow', captions: 'subtitle' } },
+  phone: { label: 'Phone', note: 'Android panels floating in the air. Here so you can see what we are avoiding.', set: { heading: 'minimap', route: 'card', messages: 'card', menu: 'grid', things: 'flat', see: 'all', warn: 'centre', edge: 'cut', captions: 'window' } },
 };
 const DEF = { look: 'xeneva', slots: { ...LOOKS.xeneva.set }, time: 'dusk', view: 'lens', sixdof: false, diag: 36, nits: 600, tint: .8, lag: 0, occlude: false, edge: true, uiOnly: false, sound: true };
-const S = structuredClone(DEF); try { const o = location.search.includes('test') ? {} : JSON.parse(localStorage.xeneva || '{}'); Object.assign(S, o, { slots: { ...DEF.slots, ...o.slots } }); for (const k in SLOTS) if (!SLOTS[k].variants[S.slots[k]]) S.slots[k] = DEF.slots[k]; } catch {}
+const S = structuredClone(DEF); try { const o = location.search.includes('test') ? {} : JSON.parse(localStorage.xeneva || '{}'); Object.assign(S, o, { slots: { ...DEF.slots, ...o.slots } }); for (const k in SLOTS) if (!SLOTS[k].variants[S.slots[k]]) S.slots[k] = DEF.slots[k]; if (LOOKS[S.look]) S.slots = { ...LOOKS[S.look].set }; } catch {}
 const TEST = location.search.includes('test'), save = () => { if (!TEST) try { localStorage.xeneva = JSON.stringify(S); } catch {} };
 
 const canvas = document.getElementById('c'), view = document.getElementById('view');
@@ -24,6 +25,7 @@ const world = new THREE.Scene(), ui = new THREE.Scene(), eye = new THREE.Perspec
 await Promise.all(['500', '600'].map((w) => document.fonts.load(`${w} 20px "Hanken Grotesk"`))).catch(() => {});
 const city = buildCity(world), sky = makeSky(world, R, city), movers = makeMovers(world), display = new Display(R), hand = new Hand(world), webcam = new Webcam();
 city.tags.push({ id: 'riya', name: 'Riya', kind: 'look', pos: new THREE.Vector3(7.5, 1.05, -8.24), w: .6, h: 1, facts: ['Waiting for you'] });
+city.speaker = new THREE.Vector3(7.5, 1.62, 1.9); city.colliders.push([7.25, 1.65, 7.75, 2.15]);
 const avatar = person(4); world.add(avatar);
 
 const me = { pos: new THREE.Vector3(6.7, 1.65, 21), yaw: 0, pitch: 0, v: new THREE.Vector3(), walked: 0 }, keys = new Set();
@@ -31,7 +33,7 @@ const headG = new THREE.Group(), bodyG = new THREE.Group(); ui.add(headG, bodyG)
 const ctx = {
   ui, headG, bodyG, t: 0, calm: 1, quiet: 1, walking: 0, sixdof: S.sixdof, focus: null, nav: null, hazard: null, cursor: { x: 0, y: 0 }, menu: { open: false, sel: -1 }, gps: new THREE.Vector3(), eyeReal: me.pos, world: city,
   head: { pos: new THREE.Vector3(), quat: new THREE.Quaternion(), heading: 0, pitch: 0, turn: 0, fwd: new THREE.Vector3() }, lens: { hx: 15.8, hy: 9 },
-  app: { route: null, message: null, call: null, items: [], seen: null },
+  app: { route: null, message: null, call: null, items: [], seen: null, speech: null }, edgeFade: () => 1,
   clock: () => ({ day: '12:40', dusk: '17:52', night: '21:15' })[S.time],
   angleTo(o, az = 0) { const v = o.getWorldPosition(new THREE.Vector3()).sub(ctx.head.pos); if (az) v.applyAxisAngle(new THREE.Vector3(0, 1, 0), -rad(az)); return deg(v.angleTo(ctx.head.fwd)); },
   sideOf: () => 1, sees: (t) => t.seen !== false,
@@ -61,9 +63,11 @@ function act(a, x) {
     case 'route': A.route = A.route ? null : { label: 'Museum of Light' }; blip(A.route ? 'open' : 'close'); navAt = 0; break;
     case 'timer': A.items.push({ id: uid++, type: 'timer', pos: spot(x?.tag), from: me.pos.clone(), t0: ctx.t, dur: x?.dur || 180 }); blip('open'); break;
     case 'music': { const m = A.items.find((i) => i.type === 'music'); if (m) A.items.splice(A.items.indexOf(m), 1); else A.items.push({ id: uid++, type: 'music', pos: spot(), from: me.pos.clone(), playing: true, vol: .6 }); blip(m ? 'close' : 'open'); break; }
-    case 'thing': if (x.type === 'music') { x.playing = !x.playing; blip('tap'); } else if (ctx.t - x.t0 >= x.dur) { A.items.splice(A.items.indexOf(x), 1); blip('close'); } else blip('tap'); break;
+    case 'speak': A.speech = { who: 'Shopkeeper', from: 'Japanese', t: ctx.t, lines: ['Welcome, have a look around', 'The old maps are upstairs', 'Everything on this table is half price'] }; break;
+    case 'photo': { flash = 1; blip('tap'); A.items.push({ id: uid++, type: 'photo', shot: display.capture(T.exp * .82), pos: spot(), from: me.pos.clone() }); if (A.items.filter((i) => i.type === 'photo').length > 4) { const o = A.items.find((i) => i.type === 'photo'); A.items.splice(A.items.indexOf(o), 1); } break; }
+    case 'thing': if (x.type === 'photo') { A.items.splice(A.items.indexOf(x), 1); blip('close'); } else if (x.type === 'music') { x.playing = !x.playing; blip('tap'); } else if (ctx.t - x.t0 >= x.dur) { A.items.splice(A.items.indexOf(x), 1); blip('close'); } else blip('tap'); break;
     case 'bike': movers.startBike(me.pos); break;
-    case 'clear': Object.assign(A, { route: null, message: null, call: null, items: [], seen: null }); ctx.menu.open = false; blip('close'); break;
+    case 'clear': Object.assign(A, { route: null, message: null, call: null, items: [], seen: null, speech: null }); ctx.menu.open = false; blip('close'); break;
     case 'menu': ctx.menu.open = x ?? !ctx.menu.open; ctx.cursor.x = ctx.cursor.y = 0; ctx.menu.sel = -1; blip(ctx.menu.open ? 'open' : 'close'); break;
     case 'pick': { const i = ctx.menu.sel; ctx.menu.open = false; if (i < 0) { blip('close'); break; } const id = S.slots.menu === 'grid' ? ['people', 'place', 'time', 'media'][i] : ITEMS[i]?.id; act({ people: 'dial', place: 'route', time: 'timer', media: 'music' }[id] || 'clear'); break; }
   }
@@ -97,7 +101,7 @@ canvas.addEventListener('pointermove', (e) => {
 const up = () => { if (ptr === null) return; ptr = null; if (looking && !press.drag && !ctx.menu.open) press.down = false; else pinchUp(); looking = false; }; canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
 canvas.addEventListener('wheel', (e) => { e.preventDefault(); if (ctx.focus?.wheel) ctx.focus.wheel(-Math.sign(e.deltaY)); else if (S.view === 'outside') out.r = clamp(out.r * (1 + Math.sign(e.deltaY) * .08), 2, 22); }, { passive: false });
 const typing = (e) => /INPUT|SELECT|TEXTAREA/.test(e.target.tagName);
-addEventListener('keydown', (e) => { if (typing(e) || e.metaKey || e.ctrlKey) return; const k = e.key.toLowerCase(); if ('wasd'.includes(k) || k.startsWith('arrow')) { tour.stop(); keys.add(k); e.preventDefault(); } if (k === 'shift') keys.add(k); if (e.repeat) return; if (k === 'q') act('menu'); if (k === 'f') pinchDown(); if (k === 'escape') { tour.stop(); if (ctx.menu.open) act('menu', false); } });
+addEventListener('keydown', (e) => { if (typing(e) || e.metaKey || e.ctrlKey) return; const k = e.key.toLowerCase(); if ('wasd'.includes(k) || k.startsWith('arrow')) { tour.stop(); keys.add(k); e.preventDefault(); } if (k === 'shift') keys.add(k); if (e.repeat) return; if (k === 'q') act('menu'); if (k === 'f') pinchDown(); if (k === 'e') ringNext(); if (k === 'enter' && (e.target === canvas || e.target === document.body)) { if (ctx.menu.open) act('pick'); else { ctx.focus?.pinch?.(); panel.sync(); } } if (k === 'escape') { tour.stop(); if (ctx.menu.open) act('menu', false); } });
 addEventListener('keyup', (e) => { const k = e.key.toLowerCase(); keys.delete(k); if (k === 'f') pinchUp(); }); addEventListener('blur', () => keys.clear());
 
 // ---------- settings
@@ -110,7 +114,16 @@ async function setCam(on, status) { const v = document.getElementById('cam'); if
 // ---------- reticle: shown only when something nearby can be pinched
 const ret = new THREE.Group(), dot = mesh(new THREE.CircleGeometry(size(.16, 2), 20), light(INK.white)), hint = text('', RULES.textMin + .04, 2, { y: 'top' }); hint.position.y = -size(1.5, 2); ret.add(dot, hint); ret.position.z = -2; headG.add(ret); let retA = 0;
 
+// ring or temple touchpad: E steps through what can be picked, Enter picks it. No hand in the air, no aiming.
+let ringT = null, ringAt = 0, ringYaw = 0, flash = 0;
+function ringNext() {
+  if (ctx.menu.open) { const n = (ctx.menu.sel + 1 + 4) % 4, m = live.menu.mode; if (m === 'palm') ctx.cursor.x = [-9.6, -3.2, 3.2, 9.6][n]; else if (m === 'ring') [ctx.cursor.x, ctx.cursor.y] = [[0, 4], [4, 0], [0, -4], [-4, 0]][n]; else [ctx.cursor.x, ctx.cursor.y] = [-9 + n * 6, 2.9]; return; }
+  const c = Object.values(live).flatMap((f) => f.targets).filter((t) => t.on() && !t.global && ctx.angleTo(t.obj) < ctx.lens.hx); if (!c.length) return act('menu', true); ringT = c[(c.indexOf(ringT) + 1) % c.length]; ringAt = ctx.t; ringYaw = me.yaw; blip('hover');
+}
+const shutter = mesh(outlineGeo(size(27, 2), size(15, 2), size(.6, 2), size(.12, 2)), light(INK.white), 0, 0, -2); headG.add(shutter);
 function focus() {
+  if (ringT && (!ringT.on() || ctx.t - ringAt > 5 || Math.abs(me.yaw - ringYaw) > .12)) ringT = null;
+  if (ringT && !ctx.menu.open && !press.drag) { ctx.focus = ringT; ctx.near = 0; return; }
   let best = null, bs = 99, near = 99; const p = new THREE.Vector3();
   if (!ctx.menu.open) for (const f of Object.values(live)) for (const t of f.targets) { if (!t.on()) continue; if (t.global) { if (bs === 99) { best = t; } continue; } t.obj.getWorldPosition(p).sub(ctx.head.pos); const a = deg(p.angleTo(ctx.head.fwd)) - (t.size ? t.size() : t.r), s = a + (t.weak ? 1.2 : 0); near = Math.min(near, a); if (a < RULES.lookTol && s < bs) { bs = s; best = t; } }
   if (press.drag) return; if (best !== ctx.focus && best && !best.global && !best.weak) blip('hover'); ctx.focus = best; ctx.near = near;
@@ -140,6 +153,7 @@ function tick(dt) {
   else { if (hand.grip.pinch && webcam.on) { hand.grip.pinch = false; pinchUp(); } const pose = press.down && !looking ? 'pinch' : ctx.menu.open ? (live.menu.mode === 'palm' ? 'palm' : 'ready') : ctx.focus && !ctx.focus.global ? 'ready' : 'rest'; hand.simulate(pose, dt, new THREE.Vector3(ctx.menu.open ? ctx.cursor.x * .002 : 0, ctx.menu.open && live.menu.mode !== 'palm' ? ctx.cursor.y * .002 : 0, 0)); }
   holding(); headG.updateMatrixWorld(true); bodyG.updateMatrixWorld(true); for (const k in live) live[k].update(dt); ui.updateMatrixWorld(true); focus();
   const F = ctx.focus; retA = damp(retA, !ctx.menu.open && !ctx.hazard && (F && !F.global || ctx.near < 4) ? (F ? 1 : .4) : 0, 11, dt); say(hint, F?.label?.() || ''); dot.scale.setScalar(F ? 1.35 - hand.pinchAmt * .6 : 1); alpha(ret, retA * ctx.calm);
+  flash = Math.max(0, flash - dt * 2.2); shutter.scale.setScalar(.82 + flash * .18); alpha(shutter, smooth(flash, 0, .6));
   movers.update(dt, ctx.t, me.pos); sky.update(ctx.t, me.pos);
 }
 function draw() {
@@ -147,7 +161,7 @@ function draw() {
   eye.fov = Math.min(100, fov); let uc = uiCam; uiCam.position.copy(ctx.head.pos); uiCam.quaternion.copy(ctx.head.quat); uiCam.aspect = 16 / 9; uiCam.updateProjectionMatrix();
   hand.draw(me.pos, eye.quaternion, true); avatar.visible = o;
   if (o) { let p, clear = 0; for (const s of [-.75, .75, -.3, .3, -1.4, 1.4]) { const dir = new THREE.Vector3(Math.sin(me.yaw + s), .3, Math.cos(me.yaw + s)).normalize(), hit = surface(dir, out.r), L = hit ? hit.distance - .3 : out.r; if (L > clear + .5) { clear = L; p = me.pos.clone().addScaledVector(dir, L); } if (!hit) break; } out.p ? out.p.lerp(p, .12) : (out.p = p.clone()); p = out.p; avatar.position.set(me.pos.x, 0, me.pos.z); avatar.rotation.y = me.yaw + Math.PI; eye.fov = 48; eye.position.copy(p); eye.lookAt(me.pos.clone().add(new THREE.Vector3(-Math.sin(me.yaw) * 2, -.3, -Math.cos(me.yaw) * 2))); uc = eye.clone(); uc.position.add(ctx.head.pos).sub(me.pos); frus.position.copy(ctx.head.pos); frus.quaternion.copy(ctx.head.quat); frus.scale.set(lensT.tx * 2.2, lensT.ty * 2.2, 2.2); } frus.visible = o; cam.updateProjectionMatrix(); if (uc !== uiCam) { uc.updateProjectionMatrix(); uc.updateMatrixWorld(); }
-  const gain = Math.min(1, S.nits / (T.white * S.tint)) * S.tint ** .35;
+  const gain = Math.min(S.time === 'night' ? .6 : 1, S.nits / (T.white * S.tint)) * S.tint ** .35; // dims itself at night
   display.render({ world, ui, eye, uiCam: uc, lens: lensT, outside: o, occlude: S.occlude, T: S.tint ** .35, exposure: T.exp, gain: o ? 1 : gain, edge: S.edge && !o, uiOnly: S.uiOnly, resX: 1920 });
 }
 const frus = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 1, 1, -1, 0, 0, 0, -1, 1, -1, 0, 0, 0, 1, -1, -1, 0, 0, 0, -1, -1, -1, 1, 1, -1, -1, 1, -1, -1, 1, -1, -1, -1, -1, -1, -1, -1, 1, -1, -1, 1, -1, -1, 1, 1, -1], 3)), new THREE.LineBasicMaterial({ color: '#ffffff', transparent: true, opacity: .5 })); ui.add(frus);
@@ -157,4 +171,5 @@ new ResizeObserver(resize).observe(view);
 const sim = { S, ctx, me, act, set, setSlot, setCam, display, hand, webcam, live, LOOKS, SLOTS, body, cap: null, tick, draw, get fps() { return fps; } }; window.sim = sim;
 const tour = makeTour(sim); sim.tour = tour; panel = makePanel(sim, DEF);
 lensFrom(S.diag); ctx.head.pos.copy(me.pos); sound.on = S.sound; T = sky.set(S.time); mountAll(); resize();
-R.setAnimationLoop(() => { const raw = clock.getDelta(), dt = Math.min(.05, raw); fps += (1 / Math.max(raw, .001) - fps) * .05; tick(dt); draw(); if (ctx.t - mAt > .4 && S.view !== 'outside') { mAt = ctx.t; display.measure(lensT).then(() => panel.meters()); } });
+sim.compare = (say) => runCompare(sim, lensT, (on) => { sim.paused = on; hist.length = 0; navAt = 0; mAt = 0; }, say);
+R.setAnimationLoop(() => { if (sim.paused) { clock.getDelta(); return; } const raw = clock.getDelta(), dt = Math.min(.05, raw); fps += (1 / Math.max(raw, .001) - fps) * .05; tick(dt); draw(); if (ctx.t - mAt > .4 && S.view !== 'outside') { mAt = ctx.t; display.measure(lensT).then(() => panel.meters()); } });

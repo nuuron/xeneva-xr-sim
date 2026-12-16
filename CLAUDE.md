@@ -8,4 +8,5 @@ Run: `npm install`, then `npm run dev`, then http://localhost:5180. Add `?test` 
 - Each UI part is a file in `src/ui/features` with several variants. Add a variant there and it shows up in the panel.
 - Sizes are angles, not pixels. Limits are in `src/rules.js`.
 - The display only adds light: black is transparent, and dark panels or shadows cannot exist.
+- The **Compare all three** button (`src/compare.js`) measures how much of the view each interface covers. Run it after changing a layout.
 - `DESIGN.md` has the rules and open questions; `research/` has the evidence behind them.

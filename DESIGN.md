@@ -13,6 +13,21 @@ Short version of the four reports in `research`. Read those for links and how st
 9. **Warnings point.** An arc shows the direction, and everything else dims (ours, from shooter damage indicators).
 10. **Night needs very low brightness.** Pilots complained about bright green symbology in the dark.
 
+11. **Nothing is cut in half.** On a display this small, objects constantly cross the edge. They fold into a bead that points to where they still are (ours).
+12. **Words belong to the speaker.** Translated speech sits under the face you are looking at, not at the bottom of the display (ours).
+
+## First measurement
+
+The same scripted 16 second walk through each interface, using **Compare all three** at 36°, late sun. Average share of the display lit:
+
+| Interface | Whole view | Middle 10° | Worst moment, middle |
+|---|---|---|---|
+| Xeneva | 2.6% | 4.1% | 7.6% |
+| Shooter | 3.0% | 3.0% | 7.8% |
+| Phone | 50% | 60% | 75% |
+
+The shooter layout keeps the middle slightly clearer than ours, so there is something to learn from it. The phone layout is our own imitation of Android panels, not Android itself. Covering less does not prove an interface is easier to use: that needs people.
+
 ## What games taught us
 
 | Element | Verdict |

@@ -2,6 +2,16 @@
 
 Runs on a laptop in the browser. Nothing is installed on the glasses.
 
+You need [Node.js](https://nodejs.org) 20 or newer.
+
+```bash
+git clone https://github.com/nuuron/xeneva-xr-sim.git
+```
+
+```bash
+cd xeneva-xr-sim
+```
+
 ```bash
 npm install
 ```
@@ -12,7 +22,9 @@ npm run dev
 
 Open http://localhost:5180 and press **Play demo**.
 
-Drag to look, WASD to walk (Shift to run), click to pinch, hold a click on an object to move it, scroll on an object to change it, Q for the menu.
+Drag to look, WASD to walk (Shift to run), click to pinch, hold a click on an object to move it, scroll on an object to change it, Q for the menu. E and Enter stand in for the ring: step, then pick.
+
+For real hand tracking, open the page in Chrome and choose **Hand and ring**, then **Use my real hand**. The hand model is downloaded from Google the first time. Video stays on your computer.
 
 ## Adding or changing UI
 
