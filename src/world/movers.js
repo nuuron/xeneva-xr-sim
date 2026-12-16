@@ -3,23 +3,31 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { rng } from './util.js';
 
 const m = (c, o) => new THREE.MeshStandardMaterial({ color: c, roughness: .85, ...o });
-const skins = ['#8a5a3c', '#c58c66', '#6d4630', '#e0b08c'].map((c) => m(c)), hairs = ['#231b17', '#3b2a20', '#8b8378'].map((c) => m(c)), coats = ['#3d5a6b', '#b5653f', '#6e7f5a', '#cfc4ae', '#474a52', '#92485a', '#c99a3f'].map((c) => m(c)), trousers = ['#2b3038', '#4d4a44', '#5c6670'].map((c) => m(c)), shoe = m('#1f1e1d');
-const G = { torso: new THREE.LatheGeometry(new THREE.SplineCurve([[0,.4],[.07,.385],[.15,.34],[.178,.25],[.168,.08],[.16,-.08],[.178,-.26],[.186,-.36],[.17,-.385],[0,-.38]].map(([x,y])=>new THREE.Vector2(x,y))).getPoints(40).reverse(), 26), hip: new THREE.CapsuleGeometry(.15, .08, 6, 14), head: new THREE.SphereGeometry(.105, 20, 16), hair: new THREE.SphereGeometry(.116, 20, 12, 0, 6.3, 0, 1.75), leg: new THREE.CapsuleGeometry(.068, .66, 4, 10).translate(0, -.4, 0), arm: new THREE.CapsuleGeometry(.045, .48, 6, 12).translate(0, -.26, 0), shoe: new THREE.CapsuleGeometry(.05, .13, 4, 8).rotateX(Math.PI / 2).translate(0, -.82, .05), neck: new THREE.CylinderGeometry(.045, .05, .1, 10) };
-
+const skins = ['#7a5743', '#a88468', '#5d4435', '#bd9c85'].map((c) => m(c, { roughness: .7 })), hairs = ['#1d1917', '#2c2420', '#3b3531'].map((c) => m(c, { roughness: .95 })), coats = ['#2e3a44', '#4a4a48', '#6b6a5f', '#8a8578', '#262a30', '#54463f', '#3f4a42'].map((c) => m(c)), trousers = ['#23272d', '#3a3835', '#454c54'].map((c) => m(c)), eyeM = m('#3d2f28', { roughness: .5 }), lipM = m('#7d5546', { roughness: .6 }), shoe = m('#171616', { roughness: .5 }), bagM = m('#2b2623', { roughness: .6 });
+const lathe = (p, n = 24) => new THREE.LatheGeometry(new THREE.SplineCurve(p.map(([x, y]) => new THREE.Vector2(x, y))).getPoints(44), n);
+// profiles run bottom to top so the faces point outwards
+const G = {
+  coat: lathe([[0, -.2], [.168, -.2], [.172, -.12], [.15, .06], [.145, .2], [.165, .36], [.178, .46], [.165, .535], [.105, .585], [.055, .6], [0, .6]]), short: lathe([[0, -.04], [.155, -.04], [.152, .06], [.145, .2], [.165, .36], [.178, .46], [.165, .535], [.105, .585], [.055, .6], [0, .6]]),
+  head: lathe([[0, -.135], [.03, -.132], [.058, -.1], [.074, -.045], [.08, .02], [.077, .07], [.058, .112], [.03, .13], [0, .134]]), neck: new THREE.CylinderGeometry(.046, .056, .13, 14), jaw: new THREE.SphereGeometry(.05, 14, 10),
+  hair: new THREE.SphereGeometry(1, 24, 16, 0, 6.3, 0, 1.62), crown: new THREE.SphereGeometry(1, 24, 12, 0, 6.3, 0, 1.18), nose: new THREE.SphereGeometry(.013, 10, 8).scale(.8, 1.5, 1.1), ear: new THREE.SphereGeometry(.018, 10, 8).scale(.4, 1, .7), eye: new THREE.SphereGeometry(.009, 10, 8).scale(1.25, .55, .6), lip: new THREE.CapsuleGeometry(.0045, .026, 3, 8).rotateZ(Math.PI / 2), bun: new THREE.SphereGeometry(.042, 14, 10), longh: new THREE.CapsuleGeometry(.07, .13, 6, 14),
+  thigh: lathe([[0, -.45], [.052, -.45], [.056, -.4], [.066, -.22], [.08, -.06], [.078, .02], [0, .05]], 16), shin: lathe([[0, -.42], [.042, -.42], [.045, -.36], [.056, -.14], [.054, -.02], [.04, .03], [0, .04]], 16), foot: new THREE.CapsuleGeometry(.04, .15, 6, 12).rotateX(Math.PI / 2).scale(1, .82, 1).translate(0, -.43, .055),
+  upper: lathe([[0, -.29], [.04, -.29], [.044, -.2], [.052, -.06], [.05, .01], [.03, .04], [0, .045]], 14), fore: lathe([[0, -.235], [.033, -.235], [.038, -.14], [.043, -.02], [.03, .03], [0, .035]], 14), palm: new THREE.CapsuleGeometry(.026, .07, 5, 10).scale(.75, 1, 1.15).translate(0, -.29, 0), bag: new RoundedBoxGeometry(.3, .4, .15, 4, .05), tote: new RoundedBoxGeometry(.07, .26, .3, 3, .02),
+};
 export function person(i, seated = false) {
-  const g = new THREE.Group(), pick = (a, k) => a[k % a.length], add = (geo, mat, x, y, z, p = g) => { const q = new THREE.Mesh(geo, mat); q.position.set(x, y, z); q.castShadow = true; p.add(q); return q; };
-  const coat = pick(coats, i * 3 + 1), leg = pick(trousers, i);
-  const t = add(G.torso, coat, 0, 1.15, 0); t.scale.set(1.14, 1, .74); const h = add(G.hip, leg, 0, .84, 0); h.scale.set(.85, .6, .55);
-  add(G.neck, pick(skins, i), 0, 1.52, 0); const hd = add(G.head, pick(skins, i), 0, 1.64, .01); hd.scale.set(.88, 1.15, 1); const hr = add(G.hair, pick(hairs, i), 0, 1.66, -.012); hr.scale.set(.9, 1.08, 1);
-  const L = [-1, 1].map((s) => { const l = add(G.leg, leg, s * .085, .9, 0); add(G.shoe, shoe, 0, 0, 0, l); return l; }), A = [-1, 1].map((s) => { const a = add(G.arm, coat, s * .2, 1.42, 0); a.rotation.z = s * .07; const hd2 = add(G.head, pick(skins, i), 0, -.56, 0, a); hd2.scale.set(.36, .6, .42); return a; });
-  if (seated) { g.position.y = -.4; for (const l of L) { l.rotation.x = -1.35; } A[1].rotation.x = -1; A[0].rotation.x = -.6; }
-  g.userData = { L, A, ph: i * 1.7 };
+  const g = new THREE.Group(), pick = (a, k) => a[((k % a.length) + a.length) % a.length], add = (geo, mat, x, y, z, p = g) => { const q = new THREE.Mesh(geo, mat); q.position.set(x, y, z); q.castShadow = true; q.receiveShadow = true; p.add(q); return q; };
+  const coat = pick(coats, i * 3 + 1), leg = pick(trousers, i + 1), skin = pick(skins, i), up = new THREE.Group(); up.position.y = .9; g.add(up);
+  const t = add(i % 2 && !seated ? G.coat : G.short, coat, 0, 0, 0, up); t.scale.set(1.12, 1, .7); const hp = add(G.short, leg, 0, -.07, 0, up); hp.scale.set(.96, .3, .6); add(G.neck, skin, 0, .62, .004, up); const hd = add(G.head, skin, 0, .775, .012, up); hd.scale.set(.92, 1, 1.1); const jw = add(G.jaw, skin, 0, .705, .034, up); jw.scale.set(.9, .8, .95); const hr = add(G.hair, pick(hairs, i), 0, .79, -.008, up); hr.scale.set(.084, .122, .1); hr.rotation.x = -.34; hr.position.y = .793; hr.position.z = -.002; add(G.nose, skin, 0, .762, .102, up); add(G.lip, lipM, 0, .722, .085, up); [-1, 1].forEach((s) => { add(G.ear, skin, s * .075, .768, .004, up); add(G.eye, eyeM, s * .028, .782, .09, up); }); add(G.crown, pick(hairs, i), 0, .781, .016, up).scale.set(.082, .136, .096); if (i % 3 === 1) add(G.bun, pick(hairs, i), 0, .85, -.085, up); if (i % 3 === 0) { const l = add(G.longh, pick(hairs, i), 0, .7, -.045, up); l.scale.set(1, 1, .55); }
+  const K = [], El = [], L = [-1, 1].map((s) => { const l = add(G.thigh, leg, s * .082, .9, 0), k = add(G.shin, leg, 0, -.45, 0, l); add(G.foot, shoe, 0, 0, 0, k); K.push(k); return l; }), A = [-1, 1].map((s) => { const a = add(G.upper, coat, s * .192, .505, 0, up), e = add(G.fore, coat, 0, -.285, 0, a); add(G.palm, skin, 0, 0, 0, e); a.rotation.z = s * .09; e.rotation.x = -.25; El.push(e); return a; });
+  if (!seated && i % 4 === 1) add(G.bag, bagM, 0, .33, -.18, up); if (!seated && i % 4 === 2) add(G.tote, bagM, .24, -.02, 0, up);
+  if (seated) { g.position.y = -.4; L.forEach((l, n) => { l.rotation.x = -1.5 + n * .06; K[n].rotation.x = 1.45; }); A.forEach((a, n) => { a.rotation.x = -.55; El[n].rotation.x = -1.05; }); up.rotation.x = .06; }
+  g.scale.setScalar(.95 + ((i * 37) % 11) * .01); g.userData = { L, A, K, El, up, ph: i * 1.7 };
   return g;
 }
-const stride = (g, dist) => { const a = Math.sin(dist * 4.2 + g.userData.ph) * .46; const { L, A } = g.userData; L[0].rotation.x = a; L[1].rotation.x = -a; A[0].rotation.x = -a * .8; A[1].rotation.x = a * .8; g.position.y = Math.abs(Math.cos(dist * 4.2 + g.userData.ph)) * .022 - .01; };
+// one cycle covers two steps; knees bend on the forward swing and the body rises over the standing leg
+const stride = (g, dist) => { const u = g.userData, p = dist * 4.15 + u.ph; u.L.forEach((l, i) => { const q = p + i * Math.PI; l.rotation.x = -Math.sin(q) * .42 - .04; u.K[i].rotation.x = .08 + Math.max(0, Math.cos(q + .35)) ** 1.5 * .95; }); u.A.forEach((a, i) => { const s = Math.sin(p + i * Math.PI); a.rotation.x = s * .32; u.El[i].rotation.x = -.28 - Math.max(0, -s) * .3; }); u.up.rotation.y = Math.sin(p) * .06; u.up.rotation.x = .035; g.position.y = Math.abs(Math.cos(p)) * .022 - .03; };
 
 function car(i) {
-  const g = new THREE.Group(), body = m(['#c9cdcb', '#2f4f63', '#8f3a2e', '#d6b25e', '#31363a', '#e6e2d8'][i % 6], { metalness: .35, roughness: .32, envMapIntensity: 1.6 }), glass = m('#1b2427', { metalness: .6, roughness: .12, envMapIntensity: 1.6 });
+  const g = new THREE.Group(), body = m(['#b9bdbc', '#2b3a45', '#5c2f2a', '#8f9294', '#1f2326', '#d3d1ca'][i % 6], { metalness: .35, roughness: .32, envMapIntensity: 1.6 }), glass = m('#1b2427', { metalness: .6, roughness: .12, envMapIntensity: 1.6 });
   const s = new THREE.Shape(); s.moveTo(-2.05, .32); s.lineTo(-2.1, .78); s.quadraticCurveTo(-2.05, .92, -1.7, .95); s.lineTo(-1.05, .99); s.lineTo(1.35, .99); s.quadraticCurveTo(2, .92, 2.12, .66); s.lineTo(2.12, .32); s.closePath();
   const c = new THREE.Shape(); c.moveTo(-1.75, .95); c.quadraticCurveTo(-1.35, 1.46, -.85, 1.48); c.lineTo(.2, 1.48); c.quadraticCurveTo(.7, 1.42, 1.25, .96); c.closePath();
   const ex = (sh, w, mat) => { const geo = new THREE.ExtrudeGeometry(sh, { depth: w, bevelThickness: .1, bevelSize: .06, bevelSegments: 4, curveSegments: 10 }); geo.translate(0, 0, -w / 2); const q = new THREE.Mesh(geo, mat); q.rotation.y = -Math.PI / 2; q.castShadow = true; g.add(q); return q; };
@@ -36,7 +44,7 @@ function bike() {
   const tube = (a, b, r = .018) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), q = new THREE.Mesh(new THREE.CylinderGeometry(r, r, A.distanceTo(B), 8), fr); q.position.copy(A).lerp(B, .5); q.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize()); g.add(q); };
   for (const z of [-.5, .52]) { const w = new THREE.Mesh(new THREE.TorusGeometry(.33, .02, 8, 28).rotateY(Math.PI / 2), ty); w.position.set(0, .34, z); g.add(w); wheels.push(w); }
   tube([0, .34, -.5], [0, .85, -.18]); tube([0, .34, .52], [0, 1.02, .34]); tube([0, .8, -.2], [0, .85, .38]); tube([0, .3, 0], [0, .85, .38]); tube([0, .3, 0], [0, .8, -.2]); tube([-.26, 1.04, .3], [.26, 1.04, .3]);
-  const p = person(5); p.position.set(0, -.02, -.16); p.rotation.x = .34; p.userData.A.forEach((a) => { a.rotation.x = -1.35; }); g.add(p); g.userData = { p, wheels }; g.visible = false; return g;
+  const p = person(5); p.position.set(0, .03, -.17); p.userData.up.rotation.x = .5; p.userData.A.forEach((a, n) => { a.rotation.x = -1.5; p.userData.El[n].rotation.x = -.2; }); g.add(p); g.userData = { p, wheels }; g.visible = false; return g;
 }
 
 export function makeMovers(scene) {
@@ -44,7 +52,7 @@ export function makeMovers(scene) {
   for (let i = 0; i < 11; i++) { const g = person(i), east = i % 2 === 0; g.userData.lane = (east ? 1 : -1) * (5.75 + r() * .95); g.position.set(g.userData.lane, 0, i === 0 || i === 4 ? 2 - i * 3 : 54 - r() * 74); if (east && g.position.z > 4 && g.position.z < 24) g.position.z += 26; g.userData.dir = east ? (i % 4 ? 1 : -1) : r() > .5 ? 1 : -1; g.userData.v = 1 + r() * .5; g.userData.d = 0; scene.add(g); walkers.push(g); }
   for (let i = 0; i < 6; i++) { const g = car(i), ns = i < 4; g.userData.ns = ns; g.userData.dir = i % 2 ? 1 : -1; g.userData.s = -60 + i * 27; g.userData.v = 8; scene.add(g); cars.push(g); }
   const riya = person(3, true); riya.position.set(7.5, -.4, -8.24); scene.add(riya);
-  const keeper = person(6); keeper.position.set(7.5, 0, 1.9); keeper.rotation.y = -.5; scene.add(keeper);
+  const keeper = person(7); keeper.position.set(7.5, 0, 1.9); keeper.rotation.y = -.5; scene.add(keeper);
   const bk = bike(); scene.add(bk); const hazard = { active: false, pos: bk.position, v: 5.2, t: 0 };
   // signals
   const sig = { ns: [], ew: [] };
@@ -74,8 +82,8 @@ export function makeMovers(scene) {
         u.ns ? c.position.set(-u.dir * 2.3, -.14, u.s) : c.position.set(u.s, -.14, -30 + u.dir * 2); c.rotation.y = u.ns ? (u.dir > 0 ? 0 : Math.PI) : (u.dir > 0 ? Math.PI / 2 : -Math.PI / 2);
         for (const w of u.wheels) w.rotation.x += u.v * dt / .33;
       }
-      keeper.userData.A[1].rotation.x = -.5 + Math.sin(t * 2.2) * .12; keeper.userData.A[0].rotation.x = -.1;
-      if (hazard.active) { hazard.t += dt; bk.position.z -= hazard.v * dt; bk.rotation.y = Math.PI; for (const w of bk.userData.wheels) w.rotation.x += hazard.v * dt / .33; const a = hazard.t * 5; bk.userData.p.userData.L.forEach((l, i) => { l.rotation.x = -.75 + Math.sin(a + i * 3.14) * .42; }); if (bk.position.z < p.z - 16) { hazard.active = false; bk.visible = false; } }
+      keeper.userData.A[1].rotation.x = -.42 + Math.sin(t * 2.2) * .1; keeper.userData.El[1].rotation.x = -1.15 + Math.sin(t * 2.9) * .25; keeper.userData.A[0].rotation.x = -.06;
+      if (hazard.active) { hazard.t += dt; bk.position.z -= hazard.v * dt; bk.rotation.y = Math.PI; for (const w of bk.userData.wheels) w.rotation.x += hazard.v * dt / .33; const a = hazard.t * 5; const q = bk.userData.p.userData; q.L.forEach((l, i) => { const s = Math.sin(a + i * 3.14); l.rotation.x = -.95 + s * .38; q.K[i].rotation.x = 1.15 - s * .5; }); if (bk.position.z < p.z - 16) { hazard.active = false; bk.visible = false; } }
     },
   };
 }

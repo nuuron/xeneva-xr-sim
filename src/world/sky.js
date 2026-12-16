@@ -38,8 +38,9 @@ export function makeSky(scene, renderer, city) {
       dir.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e));
       uni.top.value.set(T.top); uni.mid.value.set(T.mid); uni.hor.value.set(T.hor); uni.sunCol.value.set(T.sunCol); uni.sunDir.value.copy(dir); uni.glow.value = T.glow;
       sun.color.set(T.sunCol); sun.intensity = T.sun; hemi.color.set(T.skyCol); hemi.groundColor.set(T.gndCol); hemi.intensity = T.hemi; scene.fog.color.set(T.hor).lerp(new THREE.Color(T.mid), .35); scene.fog.density = T.fog;
+      scene.userData.light = { dir, sun: sun.color.clone().multiplyScalar(T.sun), sky: hemi.color.clone().multiplyScalar(T.hemi + (name === 'night' ? .25 : .35)), gnd: hemi.groundColor.clone().multiplyScalar(T.hemi + (name === 'night' ? .25 : .2)) };
       room.intensity = T.inside; kitchen.intensity = T.inside * .6; for (const l of bulbs) l.intensity = T.lamp * 3.4;
-      city.M.glassLit.emissiveIntensity = T.win * .8; city.M.shopGlow.emissiveIntensity = T.win * .85 + .06; city.M.lamp.emissiveIntensity = T.lamp * .9 + .2;
+      city.M.glassLit.emissiveIntensity = T.win * .8; city.M.shopGlow.emissiveIntensity = T.win * .9 + .5; city.M.lamp.emissiveIntensity = T.lamp * .9 + .2;
       envGround.material.color.set('#6b6258').multiplyScalar(name === 'night' ? .12 : 1);
       env?.dispose(); env = pm.fromScene(envScene, 0, .1, 100); scene.environment = env.texture; scene.environmentIntensity = name === 'night' ? .5 : .42;
       return T;

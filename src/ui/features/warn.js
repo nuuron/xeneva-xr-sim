@@ -1,3 +1,4 @@
+import { quietWarn } from './quiet.js';
 import { THREE, INK, RULES, text, say, light, mesh, place, size, smooth, wrap, alpha, Spring, slab } from '../kit.js';
 const arcGeo = (R, t, span) => { const g = new THREE.RingGeometry(R, R + t, 48, 1, Math.PI / 2 - span / 2, span); return g; };
 function arc(ctx) {
@@ -9,6 +10,7 @@ function centre(ctx) {
   return { root: g, targets: [], update(dt) { s.to = ctx.hazard ? 1 : 0; s.step(dt); if (ctx.hazard) say(t, `Bicycle approaching  ${Math.round(ctx.hazard.dist)} m`); alpha(g, smooth(s.x, .05, .8)); } };
 }
 export const warn = { name: 'Warnings', variants: {
+  threat: quietWarn,
   arc: { label: 'Direction arc', note: 'The damage indicator from shooters: it points at what is coming and thickens as it closes. Everything else steps aside.', create: arc },
   centre: { label: 'Centre alert', note: 'Tells you there is danger by covering the place you need to look.', create: centre },
 } };

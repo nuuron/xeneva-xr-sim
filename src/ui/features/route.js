@@ -1,3 +1,4 @@
+import { quietRoute } from './quiet.js';
 import { THREE, INK, RULES, text, say, light, mesh, place, size, smooth, alpha, volume, slab, rad, wrap, damp } from '../kit.js';
 
 // walk along the remaining route; in 3DoF the path is drawn from a coarse GPS fix, errors included
@@ -15,6 +16,7 @@ function corner(ctx, snap) { // the turn, standing at the corner it belongs to
 
 export const routeF = {
   name: 'Route', variants: {
+    pathway: quietRoute,
     guide: {
       label: 'Guide light', note: 'A light walks ahead of you and waits at corners. It needs only a direction, so it works without position tracking.',
       create(ctx) {

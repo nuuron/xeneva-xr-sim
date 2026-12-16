@@ -1,3 +1,4 @@
+import { oneLine } from './quiet.js';
 import { THREE, INK, RULES, text, say, light, mesh, place, size, smooth, alpha, glyph, bust, slab, outlineGeo, Spring, blip, wrap } from '../kit.js';
 
 const REPLIES = ['On my way', '5 minutes'];
@@ -43,6 +44,7 @@ function card(ctx) { // Android heads-up
   return { root: g, targets: btn.map((p, i) => ({ obj: p, r: 1.4, el: p, on: () => s.x > .8, pinch: () => ctx.app.call ? ctx.do(i ? 'hangup' : ctx.app.call.state === 'ringing' ? 'answer' : 'hangup') : ctx.do('reply', REPLIES[i]) })), update(dt) { const m = ctx.app.message, c = ctx.app.call; if (m && ctx.t - m.t > 9) m.done = true; s.to = c || (m && !m.done) ? 1 : 0; s.step(dt); if (c || m) { say(a, (c || m).who); say(b, c ? (c.state === 'ringing' ? 'Incoming call' : 'On call') : m.sent ? `You: ${m.sent}` : m.text); btn.forEach((p, i) => { say(p.userData.t, c ? ['Answer', 'Decline'][i] : REPLIES[i]); hover(p, ctx.focus?.el === p, dt); }); } place(g, 0, 3.4 + (1 - s.x) * 6, D); alpha(g, smooth(s.x, .1, .9) * ctx.calm); } };
 }
 export const messages = { name: 'People', variants: {
+  comms: oneLine,
   bead: { label: 'Bead', note: 'A person arrives at the edge of sight. Turn to it and the message opens; ignore it and it leaves. A call becomes a figure made of light.', create: bead },
   line: { label: 'One line', note: 'Subtitle style, bottom centre. Easy to read while walking, harder to ignore.', create: line },
   card: { label: 'Pop-up card', note: 'The Android heads-up notification. It lands on whatever you were looking at.', create: card },

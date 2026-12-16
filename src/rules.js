@@ -11,5 +11,6 @@ export const RULES = {
   centreClear: 5,     // deg radius kept empty while walking
 };
 export const INK = {
+  live: '#62f0c2', alert: '#ff5c39', // the Xeneva look uses white, one accent, and this red for danger only
   white: '#fff4e4', place: '#74ecc8', people: '#ffa489', time: '#ffd166', media: '#c7b8ff', warn: '#ff7a3d', dim: '#b9b3a8',
 };

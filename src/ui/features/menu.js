@@ -1,3 +1,4 @@
+import { command } from './command.js';
 import { THREE, INK, RULES, text, say, light, mesh, place, size, smooth, alpha, glyph, Spring, slab, rad, blip } from '../kit.js';
 
 // Four things, not a grid of apps. Four is the default the marking-menu research supports; eight is the ceiling.
@@ -24,6 +25,7 @@ function grid(ctx) {
   return { root: g, targets: [], mode: 'grid', update(dt) { const on = ctx.menu.open; s.to = on ? 1 : 0; s.step(dt); let b = 0, bd = 99; it.forEach((i, n) => { const d = Math.hypot(i.x - ctx.cursor.x, i.y - ctx.cursor.y); if (d < bd) { bd = d; b = n; } }); if (on) ctx.menu.sel = bd < 3 ? b : -1; it.forEach((i, n) => { i.k.to = n === ctx.menu.sel ? 1 : 0; i.o.scale.setScalar(1 + i.k.step(dt) * .18); }); cur.position.set(size(ctx.cursor.x, D), size(ctx.cursor.y, D), .02); g.scale.setScalar(.9 + s.x * .1); alpha(g, smooth(s.x, .1, .9)); } };
 }
 export const menu = { name: 'Menu', variants: {
+  command,
   palm: { label: 'Palm', note: 'Turn your palm up and four objects rise over it. Drop the hand and they are gone.', create: palm },
   ring: { label: 'Pinch ring', note: 'Pinch, flick, let go. Four directions, so after a week you stop looking at it.', create: ring },
   grid: { label: 'App grid', note: 'The phone home screen in the air. Twelve small targets and nothing visible behind it.', create: grid },

@@ -22,7 +22,9 @@ npm run dev
 
 Open http://localhost:5180 and press **Play demo**.
 
-Drag to look, WASD to walk (Shift to run), click to pinch, hold a click on an object to move it, scroll on an object to change it, Q for the menu. E and Enter stand in for the ring: step, then pick.
+Drag to look and WASD to walk (Shift to run). Click to pinch. Hold a click to open the ring, then click a choice. While a message or call shows at the bottom edge, click to act on it. C switches between Quiet and Full, Z is zoom, X is scan. E and Enter stand in for the ring on your finger: step, then pick.
+
+Replying by voice is simulated with scripted words.
 
 For real hand tracking, open the page in Chrome and choose **Hand and ring**, then **Use my real hand**. The hand model is downloaded from Google the first time. Video stays on your computer.
 

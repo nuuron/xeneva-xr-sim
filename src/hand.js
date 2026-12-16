@@ -1,3 +1,4 @@
+import { makeSkin } from './skin.js';
 import * as THREE from 'three';
 
 // One hand, 21 joints, MediaPipe order: 0 wrist, 1-4 thumb, 5-8 index, 9-12 middle, 13-16 ring, 17-20 little.
@@ -13,12 +14,7 @@ const POSES = {
 export class Hand {
   constructor(scene) {
     this.j = Array.from({ length: 21 }, () => new THREE.Vector3()); this.local = this.j.map((v) => v.clone()); this.root = new THREE.Group(); scene.add(this.root);
-    this.mat = new THREE.MeshStandardMaterial({ color: '#a56f4e', roughness: .72 }); this.cuff = new THREE.MeshStandardMaterial({ color: '#39505c', roughness: .95 });
-    const R = [.027, .02, .0145, .0125, .0105, .0135, .0108, .0098, .0088, .0138, .0112, .01, .009, .0132, .0106, .0096, .0086, .012, .0094, .0086, .0078]; this.R = R;
-    this.sph = R.map((r) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 14), this.mat); m.castShadow = true; this.root.add(m); return m; });
-    this.links = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [0, 9], [9, 10], [10, 11], [11, 12], [0, 13], [13, 14], [14, 15], [15, 16], [0, 17], [17, 18], [18, 19], [19, 20], [5, 9], [9, 13], [13, 17], [2, 5]];
-    this.bones = this.links.map(([a, b]) => { const palm = a === 0 || Math.abs(a - b) === 4; const m = new THREE.Mesh(new THREE.CylinderGeometry(R[b] * (palm ? 1.06 : 1), R[a] * (a === 0 ? .8 : palm ? 1.06 : 1), 1, 14, 1), this.mat); m.castShadow = true; this.root.add(m); return m; });
-    this.arm = new THREE.Mesh(new THREE.CylinderGeometry(.03, .046, .3, 20), this.cuff); this.root.add(this.arm);
+    this.R = [.027, .0185, .0148, .0122, .0098, .0128, .0104, .0094, .0082, .0132, .0107, .0096, .0084, .0126, .0101, .0091, .008, .0115, .009, .0081, .0072]; this.skin = makeSkin(); this.root.add(this.skin.mesh);
     this.cur = structuredClone({ ...POSES.rest, t: [...POSES.rest.t] }); this.pose = 'rest'; this.pinchAmt = 0; this.off = new THREE.Vector3(); this.grip = { pinch: false, palm: false, d: 1 };
   }
   // k: pose name; off: extra offset in head space so the hand can travel while pinching
@@ -45,9 +41,7 @@ export class Hand {
     return this.grip;
   }
   draw(pos, quat, visible) {
-    this.root.visible = visible; if (!visible) return; this.root.position.copy(pos); this.root.quaternion.copy(quat); const up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3();
-    this.sph.forEach((s, i) => s.position.copy(this.j[i])); this.links.forEach(([a, b], i) => { const m = this.bones[i]; v.copy(this.j[b]).sub(this.j[a]); m.scale.y = v.length() || .001; m.position.copy(this.j[a]).lerp(this.j[b], .5); m.quaternion.setFromUnitVectors(up, v.normalize()); });
-    v.copy(this.j[0]).sub(this.j[9]).normalize(); this.arm.position.copy(this.j[0]).addScaledVector(v, .155); this.arm.quaternion.setFromUnitVectors(up, v.negate());
+    this.root.visible = visible; if (!visible) return; this.root.position.copy(pos); this.root.quaternion.copy(quat); this.root.updateMatrixWorld(true); this.skin.set(this.j, this.R);
   }
 }
 

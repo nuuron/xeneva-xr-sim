@@ -1,4 +1,5 @@
 import { THREE, INK, RULES, text, say, light, mesh, place, size, smooth, wrap, alpha, glyph, slab } from '../kit.js';
+import { quietHeading } from './quiet.js';
 import { mapTexture, MAP } from './map.js';
 
 const D = 6, NAMES = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
@@ -29,6 +30,7 @@ function scale(ctx, { every, ratio, width, el, locked }) {
 
 export const heading = {
   name: 'Heading', variants: {
+    tape: quietHeading,
     skyline: {
       label: 'Skyline', note: 'Compass points hang in the real directions, just above eye level. Look up a touch to read it; look down and it is gone.',
       create(ctx) { const s = scale(ctx, { every: 5, ratio: 1, width: ctx.lens.hx - .6, el: 6.3, locked: false }); ctx.ui.add(s.root); let a = 0; return { root: s.root, targets: [], update(dt) { s.update(dt); const want = Math.max(smooth(ctx.head.turn, 12, 40), smooth(ctx.head.pitch, 1.5, 5), ctx.app.route ? .75 : .34) * ctx.calm * ctx.quiet; a += (want - a) * Math.min(1, dt * 3.5); alphaTop(s.root, a); } }; },

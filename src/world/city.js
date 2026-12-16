@@ -13,6 +13,21 @@ function speckle(c, w, h, r, n, a, dark = true) {
   }
 }
 
+// Rooms behind the glass: each window pane traces a ray into a small box room, so shops have depth as you walk past.
+function rooms(mat, W, H, y0, kind) {
+  mat.onBeforeCompile = (s) => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 rP; varying vec3 rN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nrP=(modelMatrix*vec4(position,1.)).xyz; rN=normal;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+      varying vec3 rP; varying vec3 rN; float rh(vec2 p){ return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5); }
+      vec3 room(vec3 P,vec3 N){ vec3 v=normalize(P-cameraPosition); bool ax=abs(N.x)>.5; if(abs(N.y)>.5) return vec3(0.); vec3 d=ax?vec3(v.z,v.y,abs(v.x)):vec3(v.x,v.y,abs(v.z)); vec2 q=vec2(ax?P.z:P.x,P.y-${y0.toFixed(2)}); vec2 S=vec2(${W.toFixed(2)},${H.toFixed(2)}),id=floor(q/S),l=q-id*S; float D=${kind === 'shop' ? '4.2' : '3.4'}; id+=floor(P.xz/40.)*7.;
+        vec2 t2=vec2((step(0.,d.x)*S.x-l.x)/(abs(d.x)<1e-4?1e-4:d.x),(step(0.,d.y)*S.y-l.y)/(abs(d.y)<1e-4?1e-4:d.y)); float tz=D/max(d.z,1e-3),t=min(min(t2.x,t2.y),tz); vec3 h=vec3(l,0.)+d*t; float r=rh(id),fall=1./(1.+.16*h.z*h.z); vec3 c;
+        if(t==tz){ float row=floor(h.y/.42),col=floor(h.x*6.+rh(vec2(row,id.x))*4.),b=rh(vec2(col,row)+id); vec3 it=mix(vec3(.2,.1,.07),vec3(.5,.42,.3),b)*(.45+b*.7); float sh=step(.07,fract(h.y/.42)),fill=step(fract(h.y/.42),.45+.5*rh(vec2(col,row+9.))); ${kind === 'shop' ? "c=mix(vec3(.1,.07,.05),it,sh*fill*step(.35,h.y)*step(h.y,2.35)); if(h.y>2.35) c=vec3(.42,.34,.25);" : "c=mix(vec3(.55,.45,.34),vec3(.34,.3,.28),r); if(abs(h.x-S.x*.5)<.5&&abs(h.y-1.5)<.35) c*=.45;"} }
+        else if(t==t2.y){ if(d.y>0.){ float g=smoothstep(.16,.1,abs(h.x-S.x*.5))*step(.35,fract(h.z*.55)); c=vec3(.4,.34,.27)+g*vec3(3.,2.5,1.8); } else c=vec3(.2,.13,.085); }
+        else { ${kind === 'shop' ? 'float row=floor(h.y/.42),col=floor(h.z*6.+rh(vec2(row,id.x+3.))*4.),b=rh(vec2(col,row)+id+5.); vec3 it=mix(vec3(.15,.09,.07),vec3(.36,.31,.24),b)*(.45+b*.6); c=mix(vec3(.085,.06,.045),it,step(.07,fract(h.y/.42))*step(fract(h.y/.42),.45+.5*rh(vec2(col,row+9.)))*step(.35,h.y)*step(h.y,2.35)*step(.35,h.z)); if(h.y>2.35) c=vec3(.3,.25,.19);' : 'c=mix(vec3(.46,.37,.27),vec3(.3,.25,.2),smoothstep(0.,D,h.z));'} } ${kind === 'shop' ? 'float ctr=0.; { float tt=(1.5)/max(d.z,1e-3); vec3 k=vec3(l,0.)+d*tt; if(tt<t&&k.y<1.02&&k.y>0.&&abs(k.x-S.x*.5)<S.x*.36){ c=k.y>.95?vec3(.5,.4,.28):vec3(.13,.09,.065); fall=.75; } }' : 'if(l.x<S.x*(.2+.14*r)||l.x>S.x*(.8-.14*r)) c=vec3(.5,.42,.34)*(.75+.25*sin(l.x*60.));'}
+        return c*fall*(.65+.6*r)*1.25; }`).replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance*=room(rP,rN);');
+  }; mat.customProgramCacheKey = () => 'room' + kind; return mat;
+}
+
 function materials() {
   const r = rng(4);
   const asphalt = tex(512, 512, (c, w, h) => { c.fillStyle = '#4d5156'; c.fillRect(0, 0, w, h); speckle(c, w, h, r, 9000, .3); speckle(c, w, h, r, 5000, .14, false); });
@@ -53,14 +68,14 @@ function materials() {
   return {
     asphalt: std({ map: asphalt, roughness: .95 }, 5), paving: std({ map: paving }, 2.4), kerb: std({ color: '#b9b4aa' }),
     paint: std({ color: '#e9e6dc' }), grass: std({ map: grass, roughness: 1 }, 3), gravel: std({ map: plaster('#c9b791') }, 4),
-    brickA: std({ map: brick('#9c5a44'), ...env }, 2), brickB: std({ map: brick('#b98563'), ...env }, 2), brickC: std({ map: brick('#6d5a52'), ...env }, 2),
-    plasterA: std({ map: plaster('#e4d8c0') }, 6), plasterB: std({ map: plaster('#c9d0cc') }, 6), plasterC: std({ map: plaster('#d9b79a') }, 6), plasterD: std({ map: plaster('#a9b7bd') }, 6),
+    brickA: std({ map: brick('#8a5a4a'), ...env }, 2), brickB: std({ map: brick('#a5826a'), ...env }, 2), brickC: std({ map: brick('#6d5a52'), ...env }, 2),
+    plasterA: std({ map: plaster('#e4d8c0') }, 6), plasterB: std({ map: plaster('#c9d0cc') }, 6), plasterC: std({ map: plaster('#cbb5a0') }, 6), plasterD: std({ map: plaster('#a9b7bd') }, 6),
     trim: std({ color: '#efe9dc' }), dark: std({ color: '#2c3133', roughness: .6, metalness: .3 }), stone: std({ map: plaster('#d6d0c3') }, 5),
     glass: std({ color: '#5d7480', roughness: .12, metalness: .75, envMapIntensity: 1.5 }),
-    glassLit: std({ color: '#5d7480', roughness: .12, metalness: .7, envMapIntensity: 1.4, emissive: '#ffbf7a', emissiveIntensity: 0 }),
-    shopGlow: std({ color: '#b08a60', roughness: .5, emissive: '#ffb66b', emissiveIntensity: .25 }),
-    wood: std({ map: wood, roughness: .6 }, 1.5), wall: std({ color: '#ece5d8' }), green: std({ color: '#2f5d50', roughness: .6 }), red: std({ color: '#a8402f', roughness: .7 }),
-    blue: std({ color: '#35566f', roughness: .7 }), mustard: std({ color: '#cf9a3c', roughness: .8 }), bark: std({ color: '#4f4a44', roughness: 1 }),
+    glassLit: std({ color: '#5d7480', roughness: .12, metalness: .7, envMapIntensity: 1.4, emissive: '#ffd09a', emissiveIntensity: 0 }),
+    shopGlow: std({ color: '#1c2326', roughness: .1, metalness: .55, envMapIntensity: .9, emissive: '#ffe0b8', emissiveIntensity: .25 }),
+    wood: std({ map: wood, roughness: .6 }, 1.5), wall: std({ color: '#ece5d8' }), green: std({ color: '#2f5d50', roughness: .6 }), red: std({ color: '#7d4034', roughness: .7 }),
+    blue: std({ color: '#35566f', roughness: .7 }), mustard: std({ color: '#8d7f63', roughness: .8 }), bark: std({ color: '#4f4a44', roughness: 1 }),
     steel: std({ color: '#b8bdbf', metalness: .9, roughness: .28 }), lamp: std({ color: '#fff3dc', emissive: '#ffd39a', emissiveIntensity: 0 }),
     screen: std({ color: '#15191b', roughness: .25 }), cloth: std({ color: '#8d9b95', roughness: 1 }), leafy: std({ color: '#4d7a46', roughness: 1 }),
   };
@@ -104,7 +119,7 @@ function signTex(text, { bg, fg, font = '600 120px "Hanken Grotesk", sans-serif'
 }
 
 export function buildCity(scene) {
-  const M = materials(), b = new Batch(), r = rng(11), root = new THREE.Group();
+  const M = materials(); rooms(M.shopGlow, 8.4, 3, .2, 'shop'); rooms(M.glassLit, 2.9, 3.3, 4, 'flat'); const b = new Batch(), r = rng(11), root = new THREE.Group();
   scene.add(root);
   const tags = [];
   const plane = (mat, w, h, x, y, z, ry = 0, rx = 0) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.position.set(x, y, z); m.rotation.set(rx, ry, 0, 'YXZ'); root.add(m); m.receiveShadow = true; return m; };
@@ -215,18 +230,18 @@ b.box(M.dark, 7.75, 3.28, 4.2, 1.5, .04, .04); b.box(M.blue, 7.6, 2.62, 4.2, 1.3
   // trees: instanced leaves
   const leafGeo = new THREE.BufferGeometry(); leafGeo.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, .1, .14, .03, 0, .3, 0, 0, 0, 0, 0, .3, 0, -.1, .14, .03], 3)); leafGeo.computeVertexNormals();
   const spots = [[5.05, 27, .8], [5.05, 12.5, .75], [5.05, -19, .7], [-5.5, 33, .85], [-5.5, 15, .8], [-5.5, -19, .7], [-5.5, 49, .8], [5.4, 48, .8], [-14, -44, 1.2], [-21, -51, 1.3], [-36, -48, 1.4], [-24, -70, 1.4], [-39, -66, 1.2], [-13, -60, 1.1], [-14, -76, 1.3], [-50, -52, 1.3], [-48, -74, 1.4], [-60, -62, 1.2], [26, -36, .7], [46, -36, .7], [-35, -82, 1.3], [10, 0, 0]];
-  const per = 1500, lm = std({ color: '#ffffff', side: THREE.DoubleSide, roughness: .8 });
+  const per = 4200, lm = std({ color: '#ffffff', side: THREE.DoubleSide, roughness: .8 });
   const leaves = new THREE.InstancedMesh(leafGeo, lm, spots.length * per), o = new THREE.Object3D(), col = new THREE.Color(); let n = 0;
   const tb = new Batch();
   for (const [x, z, s] of spots) {
     if (!s) continue;
     const H = 4.2 * s + 1.2; tb.cyl(M.bark, x, 0, z, .17 * s, .09 * s, H, 9); b.colliders.push([x - .2, z - .2, x + .2, z + .2]);
-    const blobs = Array.from({ length: 9 }, () => { const a = r() * 6.28, q = r() * 1.5 * s; return [x + Math.cos(a) * q, H + (r() - .25) * 2 * s, z + Math.sin(a) * q, (.75 + r() * .6) * s]; });
+    const blobs = Array.from({ length: 14 }, () => { const a = r() * 6.28, q = r() * 1.5 * s; return [x + Math.cos(a) * q, H + (r() - .25) * 2 * s, z + Math.sin(a) * q, (.55 + r() * .5) * s]; });
     const hue = .24 + r() * .05;
     for (let i = 0; i < per; i++) {
-      const bl = blobs[i % 9], u = r() * 2 - 1, a = r() * 6.283, k = Math.sqrt(1 - u * u), rr = bl[3] * (.72 + r() * .34);
-      o.position.set(bl[0] + k * Math.cos(a) * rr, bl[1] + u * rr * .8, bl[2] + k * Math.sin(a) * rr); o.rotation.set(r() * 6.28, r() * 6.28, r() * 6.28); o.scale.setScalar(.85 + r() * .8); o.updateMatrix();
-      leaves.setMatrixAt(n, o.matrix); leaves.setColorAt(n, col.setHSL(hue + (r() - .5) * .03, .38 + r() * .12, .24 + (u + 1) * .07 + r() * .06)); n++;
+      const bl = blobs[i % 14], u = r() * 2 - 1, a = r() * 6.283, k = Math.sqrt(1 - u * u), rr = bl[3] * (.72 + r() * .34);
+      o.position.set(bl[0] + k * Math.cos(a) * rr, bl[1] + u * rr * .8, bl[2] + k * Math.sin(a) * rr); o.rotation.set(r() * 6.28, r() * 6.28, r() * 6.28); o.scale.setScalar(.42 + r() * .42); o.updateMatrix();
+      leaves.setMatrixAt(n, o.matrix); leaves.setColorAt(n, col.setHSL(hue + (r() - .5) * .03, .26 + r() * .1, .17 + (u + 1) * .07 + r() * .06)); n++;
     }
   }
   // house plant
@@ -241,6 +256,12 @@ export const NODES = { home: [6.6, 15.1], a: [6.2, 30], b: [6.2, -8], c: [6.4, -
 const EDGES = [['flat', 'home'], ['home', 'a'], ['home', 'b'], ['b', 'c'], ['c', 'd'], ['d', 'e'], ['e', 'f'], ['e', 'g'], ['c', 'w2'], ['g', 'w3'], ['w2', 'bus'], ['bus', 'w1'], ['w3', 'park'], ['a', 's']];
 export const STREETS = { 'b>c': 'Tilia Street', 'c>d': 'Harbour Street', 'd>e': 'Crossing', 'e>f': 'Museum Walk' };
 
+const nearest = (px, pz) => { let best = null; for (const [a, c] of EDGES) { const A = NODES[a], C = NODES[c], dx = C[0] - A[0], dz = C[1] - A[1], t = Math.max(0, Math.min(1, ((px - A[0]) * dx + (pz - A[1]) * dz) / (dx * dx + dz * dz))), x = A[0] + dx * t, z = A[1] + dz * t, d = Math.hypot(px - x, pz - z); if (!best || d < best.d) best = { d, x, z, a, c }; } return best; };
+export function routeTo(px, pz, x, z) {
+  const S = nearest(px, pz), E = nearest(x, z), tail = Math.hypot(x - E.x, z - E.z), end = tail > .8 ? [[E.x, E.z], [x, z]] : [[E.x, E.z]];
+  if (S.a === E.a && S.c === E.c) return { pts: [[S.x, S.z], ...end], names: [null, null, null], length: Math.hypot(S.x - E.x, S.z - E.z) + tail };
+  let best = null; for (const k of [E.a, E.c]) { const r = route(px, pz, k), l = r.length + Math.hypot(NODES[k][0] - E.x, NODES[k][1] - E.z) + tail; if (!best || l < best.length) best = { pts: [...r.pts, ...end], names: [...r.names, r.names.at(-1) === E.a ? E.c : E.a, null], length: l }; } return best;
+}
 export function route(px, pz, dest) {
   // start by projecting the walker onto the nearest edge, then Dijkstra
   let best = null;

@@ -1,3 +1,4 @@
+import { quietSee } from './quiet.js';
 import { THREE, INK, RULES, text, say, light, mesh, size, smooth, alpha, Spring, slab, blip, rad } from '../kit.js';
 const COL = { place: INK.place, time: INK.time, look: INK.white, translate: INK.white };
 const D0 = 2; // label geometry is authored at 2 m, then scaled with distance so its angle stays put
@@ -29,6 +30,7 @@ function make(mode) {
   };
 }
 export const see = { name: 'Seeing', variants: {
+  designator: quietSee,
   ask: { label: 'Look, then pinch', note: 'Brackets mean “I can tell you about this”. Nothing is said until you pinch. Borrowed from the ping in team shooters.', create: make('ask') },
   glance: { label: 'Look and wait', note: 'Hold your look for a second and it answers. No hands, more accidents.', create: make('glance') },
   all: { label: 'Label everything', note: 'Every object talks at once. The film version of AR.', create: make('all') },
